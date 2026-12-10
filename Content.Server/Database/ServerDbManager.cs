@@ -43,6 +43,8 @@ namespace Content.Server.Database
 
         Task SaveCharacterSlotAsync(NetUserId userId, ICharacterProfile? profile, int slot);
 
+        Task SetBankBalanceAsync(NetUserId userId, int slot, int balance);
+
         Task SaveAdminOOCColorAsync(NetUserId userId, Color color);
 
         Task SaveConstructionFavoritesAsync(NetUserId userId, List<ProtoId<ConstructionPrototype>> constructionFavorites);
@@ -506,6 +508,12 @@ namespace Content.Server.Database
         {
             DbWriteOpsMetric.Inc();
             return RunDbCommand(() => _db.DeleteSlotAndSetSelectedIndex(userId, deleteSlot, newSlot));
+        }
+
+        public async Task SetBankBalanceAsync(NetUserId userId, int slot, int balance)
+        {
+            DbWriteOpsMetric.Inc();
+            await RunDbCommand(() => _db.SetBankBalanceAsync(userId, slot, balance));
         }
 
         public Task SaveAdminOOCColorAsync(NetUserId userId, Color color)

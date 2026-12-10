@@ -131,6 +131,11 @@ namespace Content.Shared.Preferences
         [DataField] // Goob Station - Barks
         public ProtoId<BarkPrototype> BarkVoice { get; set; } = SharedHumanoidAppearanceSystem.DefaultBarkVoice; // Goob Station - Barks
 
+        public const int DefaultBankBalance = 30000;
+
+        [DataField]
+        public int BankBalance { get; private set; } = DefaultBankBalance;
+
         [DataField]
         public int Age { get; set; } = 18;
 
@@ -255,6 +260,7 @@ namespace Content.Shared.Preferences
                 new Dictionary<string, RoleLoadout>(other.Loadouts),
                 other.BarkVoice) // Goob Station - Barks
         {
+            BankBalance = other.BankBalance;
         }
 
         /// <summary>
@@ -351,6 +357,11 @@ namespace Content.Shared.Preferences
                 Appearance = HumanoidCharacterAppearance.Random(species, sex),
                 BarkVoice = barkvoiceId, // Goob Station - Barks
             };
+        }
+
+        public HumanoidCharacterProfile WithBankBalance(int bankBalance)
+        {
+            return new(this) { BankBalance = bankBalance };
         }
 
         public HumanoidCharacterProfile WithName(string name)

@@ -109,6 +109,13 @@ namespace Content.Server.Preferences.Managers
 
             profile.EnsureValid(session, _dependencies);
 
+            if (curPrefs.Characters.TryGetValue(slot, out var currentProfile) &&
+                currentProfile is HumanoidCharacterProfile currentHumanoid &&
+                profile is HumanoidCharacterProfile newHumanoid)
+            {
+                profile = newHumanoid.WithBankBalance(currentHumanoid.BankBalance);
+            }
+
             var profiles = new Dictionary<int, ICharacterProfile>(curPrefs.Characters)
             {
                 [slot] = profile
@@ -118,6 +125,24 @@ namespace Content.Server.Preferences.Managers
 
             if (ShouldStorePrefs(session.Channel.AuthType))
                 await _db.SaveCharacterSlotAsync(userId, profile, slot);
+        }
+
+        public async Task SetBankBalance(NetUserId userId, int slot, int balance)
+        {
+            if (!_cachedPlayerPrefs.TryGetValue(userId, out var prefsData) || !prefsData.PrefsLoaded ||
+                slot < 0 || prefsData.Prefs!.Characters.GetValueOrDefault(slot) is not HumanoidCharacterProfile profile)
+                return;
+
+            if (_playerManager.GetSessionById(userId) is { } session && ShouldStorePrefs(session.Channel.AuthType))
+                await _db.SetBankBalanceAsync(userId, slot, balance);
+
+            var updated = profile.WithBankBalance(balance);
+            var profiles = new Dictionary<int, ICharacterProfile>(prefsData.Prefs.Characters)
+            {
+                [slot] = updated,
+            };
+            prefsData.Prefs = new PlayerPreferences(profiles, prefsData.Prefs.SelectedCharacterIndex,
+                prefsData.Prefs.AdminOOCColor, prefsData.Prefs.ConstructionFavorites);
         }
 
         public async Task SetConstructionFavorites(NetUserId userId, List<ProtoId<ConstructionPrototype>> favorites)

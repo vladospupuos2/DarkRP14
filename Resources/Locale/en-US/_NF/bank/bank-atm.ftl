@@ -1,0 +1,15 @@
+bank-atm-menu-title = ATM
+bank-atm-menu-balance-label = Balance:
+bank-atm-menu-no-bank = No bank account
+bank-atm-menu-no-deposit = No cash inserted
+bank-atm-menu-cash-error = Invalid cash stack
+bank-atm-menu-withdraw-button = Withdraw
+bank-atm-menu-deposit-label = Inserted cash:
+bank-atm-menu-deposit-button = Deposit
+bank-atm-menu-no-bank-popup = You do not have a bank account.
+bank-atm-menu-insufficient-funds = Insufficient funds.
+bank-atm-menu-transaction-denied = Transaction denied.
+bank-atm-menu-withdraw-successful = Withdrawal successful.
+bank-atm-menu-deposit-successful = Deposit successful.
+bank-atm-menu-wrong-cash = This ATM does not accept that cash.
+item-slot-cash-name = Cash slot

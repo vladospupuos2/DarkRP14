@@ -174,6 +174,14 @@ namespace Content.Server.Database
             await db.DbContext.SaveChangesAsync();
         }
 
+        public async Task SetBankBalanceAsync(NetUserId userId, int slot, int balance)
+        {
+            await using var db = await GetDb();
+            await db.DbContext.Profile
+                .Where(profile => profile.Preference.UserId == userId.UserId && profile.Slot == slot)
+                .ExecuteUpdateAsync(setters => setters.SetProperty(profile => profile.BankBalance, balance));
+        }
+
         public async Task SaveAdminOOCColorAsync(NetUserId userId, Color color)
         {
             await using var db = await GetDb();
@@ -290,7 +298,7 @@ namespace Content.Server.Database
                 traits.ToHashSet(),
                 loadouts,
                 barkVoice // Goob Station - Barks
-            );
+            ).WithBankBalance(profile.BankBalance);
         }
 
         private static Profile ConvertProfiles(HumanoidCharacterProfile humanoid, int slot, Profile? profile = null)
@@ -319,6 +327,7 @@ namespace Content.Server.Database
             profile.EyeColor = appearance.EyeColor.ToHex();
             profile.SkinColor = appearance.SkinColor.ToHex();
             profile.SpawnPriority = (int) humanoid.SpawnPriority;
+            profile.BankBalance = humanoid.BankBalance;
             profile.Markings = markings;
             profile.Slot = slot;
             profile.PreferenceUnavailable = (DbPreferenceUnavailableMode) humanoid.PreferenceUnavailable;

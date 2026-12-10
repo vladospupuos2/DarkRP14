@@ -1,0 +1,45 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+- type: entity
+  parent: BaseComputer
+  id: BaseBankATM
+  abstract: true
+  components:
+  - type: ActivatableUI
+    singleUser: true
+    key: enum.BankATMMenuUiKey.ATM
+  - type: UserInterface
+    interfaces:
+      enum.BankATMMenuUiKey.ATM:
+        type: Content.Client._NF.Bank.BUI.BankATMMenuBoundUserInterface
+  - type: BankATM
+    cashSlot:
+      name: item-slot-cash-name
+      insertSound: /Audio/Machines/scanning.ogg
+      ejectSound: /Audio/Machines/tray_eject.ogg
+      whitelist:
+        components:
+        - Cash
+  - type: ItemSlots
+  - type: ContainerContainer
+    containers:
+      board: !type:Container
+      bank-ATM-cashSlot: !type:ContainerSlot
+
+- type: entity
+  parent: BaseBankATM
+  id: ComputerBankATM
+  name: bank ATM
+  description: Used to deposit and withdraw funds from a personal bank account.
+  components:
+  - type: Sprite
+    sprite: Structures/Machines/computers.rsi
+    layers:
+    - map: ["computerLayerBody"]
+      state: computer
+    - map: ["computerLayerKeyboard"]
+      state: generic_keyboard
+    - map: ["computerLayerScreen"]
+      state: generic
+    - map: ["computerLayerKeys"]
+      state: generic_keys
