@@ -1,0 +1,38 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+- type: entity
+  id: MoneyPrinter1
+  parent: BaseMachinePowered
+  name: money printer level 1
+  description: Prints spesos over time. Click it to collect the accumulated money.
+  components:
+  - type: Sprite
+    sprite: _DarkRP14/Objects/Decoration/decor.rsi
+    state: radio
+  - type: Transform
+    anchored: true
+  - type: Clickable
+  - type: InteractionOutline
+  - type: UserInterface
+    interfaces:
+      enum.MoneyPrinterUiKey.Key:
+        type: MoneyPrinterBoundUserInterface
+  - type: Appearance
+  - type: MoneyPrinter
+    level: 1
+    baseAmount: 100
+    baseSpeed: 3
+    cashPrototype: SpaceCash
+
+
+- type: entity
+  id: MoneyPrinter2
+  parent: MoneyPrinter1
+  name: money printer level 2
+  description: Prints spesos over time. Click it to collect the accumulated money.
+  components:
+  - type: MoneyPrinter
+    level: 2
+    baseAmount: 100
+    baseSpeed: 3
+    cashPrototype: SpaceCash

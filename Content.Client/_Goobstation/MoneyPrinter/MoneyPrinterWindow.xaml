@@ -1,0 +1,16 @@
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+
+<ui:FancyWindow xmlns="https://spacestation14.io"
+                xmlns:x="http://schemas.microsoft.com/winfx/2007/xaml"
+                xmlns:ui="clr-namespace:Content.Client.UserInterface.Controls"
+                SetSize="360 300"
+                Title="Money Printer">
+    <BoxContainer Orientation="Vertical" Margin="8" SeparationOverride="6">
+        <Label Name="LevelLabel" Text="Level: 1" />
+        <Label Name="StoredLabel" Text="Stored: 0 spesos" />
+        <Label Name="AmountLabel" Text="Per cycle: 100 spesos" />
+        <Label Name="SpeedLabel" Text="Speed: 3.0 seconds" />
+        <PanelContainer SetSize="1 1" />
+        <Button Name="CollectButton" Text="Collect" />
+    </BoxContainer>
+</ui:FancyWindow>
