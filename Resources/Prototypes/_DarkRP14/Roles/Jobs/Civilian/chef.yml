@@ -10,6 +10,8 @@
       department: Civilian
       time: 0.5h
   startingGear: ChefGear
+  f4ShopLists:
+  - ChefShopList
   icon: "JobIconChef"
   supervisors: job-supervisors-hop
   guides: # goobstation

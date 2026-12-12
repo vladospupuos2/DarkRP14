@@ -3,7 +3,7 @@
 using Robust.Shared.GameStates;
 using Robust.Shared.Prototypes;
 
-namespace Content.Shared._Goobstation.MoneyPrinter.Components;
+namespace Content.Shared._DarkRP14.MoneyPrinter.Components;
 
 [RegisterComponent, NetworkedComponent]
 [AutoGenerateComponentState]

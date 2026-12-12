@@ -1,15 +1,15 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 using Content.Server.Stack;
-using Content.Shared._Goobstation.MoneyPrinter;
-using Content.Shared._Goobstation.MoneyPrinter.Components;
+using Content.Shared._DarkRP14.MoneyPrinter;
+using Content.Shared._DarkRP14.MoneyPrinter.Components;
 using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Interaction;
 using Content.Shared.UserInterface;
 using Robust.Server.GameObjects;
 using Robust.Shared.Timing;
 
-namespace Content.Server._Goobstation.MoneyPrinter.Systems;
+namespace Content.Server._DarkRP14.MoneyPrinter.Systems;
 
 public sealed class MoneyPrinterSystem : EntitySystem
 {

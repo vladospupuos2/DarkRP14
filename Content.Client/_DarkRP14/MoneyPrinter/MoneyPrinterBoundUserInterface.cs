@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-using Content.Shared._Goobstation.MoneyPrinter;
+using Content.Shared._DarkRP14.MoneyPrinter;
 using Robust.Client.UserInterface;
 
-namespace Content.Client._Goobstation.MoneyPrinter;
+namespace Content.Client._DarkRP14.MoneyPrinter;
 
 public sealed class MoneyPrinterBoundUserInterface : BoundUserInterface
 {

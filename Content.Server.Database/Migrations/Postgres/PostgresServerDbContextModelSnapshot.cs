@@ -26,6 +26,24 @@ namespace Content.Server.Database.Migrations.Postgres
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("Content.Server.Database.PersistentUserInventory", b =>
+                {
+                    b.Property<Guid>("UserId")
+                        .ValueGeneratedNever()
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.Property<string>("ItemsJson")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("items_json");
+
+                    b.HasKey("UserId")
+                        .HasName("PK_user_inventory");
+
+                    b.ToTable("user_inventory");
+                });
+
             modelBuilder.Entity("Content.Server.Database.AchievementProgress", b =>
                 {
                     b.Property<int>("Id")

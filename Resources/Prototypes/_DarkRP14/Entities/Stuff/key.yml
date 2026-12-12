@@ -1,0 +1,12 @@
+- type: entity
+  id: DarkRP14_ItemKey
+  abstract: true
+  parent:  BaseItem
+  name: Ключ
+  description: Ключ от помещения
+  components:
+  - type: Sprite
+    sprite: _DarkRP14/Objects/Stuff/key.rsi
+    state: metal_key
+  - type: Item
+    size: Tiny

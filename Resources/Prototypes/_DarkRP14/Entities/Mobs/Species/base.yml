@@ -269,6 +269,17 @@
   id: BaseMobSpeciesOrganic
   abstract: true
   components:
+  - type: F4
+    shopLists:
+    - DefaultWeaponShopList
+    - DefaultEntityShopList
+  - type: ActionGrant
+    actions:
+    - ActionOpenF4Menu
+  - type: UserInterface
+    interfaces:
+      enum.F4UiKey.Key:
+        type: F4BoundUserInterface
   - type: Absorbable # Goobstation - changelings
   - type: WraithAbsorbable # Goobstation - wraith
   - type: Barotrauma

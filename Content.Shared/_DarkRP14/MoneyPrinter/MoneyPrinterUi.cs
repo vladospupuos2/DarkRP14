@@ -2,7 +2,7 @@
 
 using Robust.Shared.Serialization;
 
-namespace Content.Shared._Goobstation.MoneyPrinter;
+namespace Content.Shared._DarkRP14.MoneyPrinter;
 
 [Serializable, NetSerializable]
 public enum MoneyPrinterUiKey : byte

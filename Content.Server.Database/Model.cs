@@ -315,6 +315,7 @@ namespace Content.Server.Database
 
             ModelBan.OnModelCreating(modelBuilder);
             GoobOnModelCreating(modelBuilder); // Goob
+            DarkRP14OnModelCreating(modelBuilder);
 
             // RMC14
             modelBuilder.Entity<RMCLinkedAccount>()

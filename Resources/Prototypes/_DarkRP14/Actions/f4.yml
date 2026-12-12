@@ -1,0 +1,16 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+- type: entity
+  parent: BaseAction
+  id: ActionOpenF4Menu
+  name: Open F4 menu
+  description: Browse jobs, entities, and weapons available to your role.
+  components:
+  - type: Action
+    itemIconStyle: BigAction
+    icon:
+      sprite: Objects/Devices/communication.rsi
+      state: radio
+  - type: InstantAction
+    event: !type:OpenUiActionEvent
+      key: enum.F4UiKey.Key

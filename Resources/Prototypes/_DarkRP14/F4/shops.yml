@@ -1,0 +1,25 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+- type: f4ShopList
+  id: DefaultWeaponShopList
+  name: f4-shop-default-weapons
+  description: f4-shop-default-weapons-description
+  weapons:
+  - Crowbar
+
+- type: f4ShopList
+  id: DefaultEntityShopList
+  name: f4-shop-default-entities
+  description: f4-shop-default-entities-description
+  entities:
+  - MoneyPrinter1
+
+- type: f4ShopList
+  id: ChefShopList
+  name: f4-shop-chef
+  description: f4-shop-chef-description
+  entities:
+  - FoodBreadPlain
+  - FoodMeat
+  weapons:
+  - KitchenKnife

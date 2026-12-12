@@ -17,6 +17,24 @@ namespace Content.Server.Database.Migrations.Sqlite
 #pragma warning disable 612, 618
             modelBuilder.HasAnnotation("ProductVersion", "10.0.0");
 
+            modelBuilder.Entity("Content.Server.Database.PersistentUserInventory", b =>
+                {
+                    b.Property<Guid>("UserId")
+                        .ValueGeneratedNever()
+                        .HasColumnType("TEXT")
+                        .HasColumnName("user_id");
+
+                    b.Property<string>("ItemsJson")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("items_json");
+
+                    b.HasKey("UserId")
+                        .HasName("PK_user_inventory");
+
+                    b.ToTable("user_inventory");
+                });
+
             modelBuilder.Entity("Content.Server.Database.AchievementProgress", b =>
                 {
                     b.Property<int>("Id")
