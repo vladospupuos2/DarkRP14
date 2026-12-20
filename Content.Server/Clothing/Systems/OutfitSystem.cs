@@ -14,7 +14,9 @@ using Content.Shared.Radio.Components;
 using Content.Shared.Roles;
 using Content.Shared.Station;
 using Content.Shared.Storage;
+using Content.Shared.Storage.Components;
 using Content.Shared.Storage.EntitySystems;
+using Content.Shared.Popups;
 using Robust.Shared.Player;
 using Robust.Shared.Prototypes;
 
@@ -28,11 +30,14 @@ public sealed class OutfitSystem : EntitySystem
     [Dependency] private readonly InventorySystem _invSystem = default!;
     [Dependency] private readonly SharedStationSpawningSystem _spawningSystem = default!;
     [Dependency] private readonly SharedStorageSystem _storageSystem = default!; // Goobstation
+    [Dependency] private readonly SharedPopupSystem _popup = default!;
     [Dependency] private readonly InternalEncryptionKeySpawner _encryptionSystem = default!; // Goobstation
 
     public bool SetOutfit(EntityUid target, string gear, Action<EntityUid, EntityUid>? onEquipped = null, bool unremovable = false,
-        bool doSpecial = false // Goobstation?
-        )
+        bool doSpecial = false,
+        IReadOnlySet<string>? preservedSlots = null,
+        bool routePocketLoadoutsToBackpack = false,
+        Action<EntityUid>? onItemSpawned = null)
     {
         if (!EntityManager.TryGetComponent(target, out InventoryComponent? inventoryComponent))
             return false;
@@ -55,12 +60,40 @@ public sealed class OutfitSystem : EntitySystem
         {
             foreach (var slot in slots)
             {
-                _invSystem.TryUnequip(target, slot.Name, true, true, false, inventoryComponent);
                 var gearStr = ((IEquipmentLoadout) startingGear).GetGear(slot.Name);
-                if (gearStr == string.Empty)
+                if (routePocketLoadoutsToBackpack && slot.Name is "pocket1" or "pocket2")
+                {
+                    if (string.IsNullOrEmpty(gearStr))
+                        continue;
+
+                    var pocketItem = EntityManager.SpawnEntity(gearStr, EntityManager.GetComponent<TransformComponent>(target).Coordinates);
+                    onItemSpawned?.Invoke(pocketItem);
+                    if (TryInsertIntoBackpack(target, pocketItem) || TryPlaceInPocketOrHand(target, pocketItem))
+                        continue;
+
+                    _popup.PopupEntity(Loc.GetString("darkrp14-f4-backpack-full"), target, target);
+                    continue;
+                }
+
+                if (preservedSlots?.Contains(slot.Name) == true)
+                    continue;
+
+                if (preservedSlots != null)
+                {
+                    if (_invSystem.TryUnequip(target, slot.Name, out var oldItem, true, true, false, inventoryComponent, reparent: false)
+                        && oldItem != null)
+                        QueueDel(oldItem.Value);
+                }
+                else
+                {
+                    _invSystem.TryUnequip(target, slot.Name, true, true, false, inventoryComponent);
+                }
+
+                if (string.IsNullOrEmpty(gearStr))
                     continue;
 
                 var equipmentEntity = EntityManager.SpawnEntity(gearStr, EntityManager.GetComponent<TransformComponent>(target).Coordinates);
+                onItemSpawned?.Invoke(equipmentEntity);
                 if (slot.Name == "id" &&
                     EntityManager.TryGetComponent(equipmentEntity, out PdaComponent? pdaComponent) &&
                     EntityManager.TryGetComponent<IdCardComponent>(pdaComponent.ContainedId, out var id))
@@ -88,7 +121,12 @@ public sealed class OutfitSystem : EntitySystem
                     foreach (var entProto in entProtos)
                     {
                         var spawnedEntity = Spawn(entProto, Transform(target).Coordinates);
-                        _storageSystem.Insert(equipmentEntity, spawnedEntity, out _, storageComp: storage, playSound: false);
+                        onItemSpawned?.Invoke(spawnedEntity);
+                        if (_storageSystem.Insert(equipmentEntity, spawnedEntity, out _, storageComp: storage, playSound: false)
+                            || TryPlaceInPocketOrHand(target, spawnedEntity))
+                            continue;
+
+                        _popup.PopupEntity(Loc.GetString("darkrp14-f4-backpack-full"), target, target);
                     }
 
                 }
@@ -102,6 +140,7 @@ public sealed class OutfitSystem : EntitySystem
             foreach (var prototype in startingGear.Inhand)
             {
                 var inhandEntity = EntityManager.SpawnEntity(prototype, coords);
+                onItemSpawned?.Invoke(inhandEntity);
                 _handSystem.TryPickup(target, inhandEntity, checkActionBlocker: false, handsComp: handsComponent);
             }
         }
@@ -138,7 +177,8 @@ public sealed class OutfitSystem : EntitySystem
             }
 
             // Equip the target with the job loadout
-            _spawningSystem.EquipRoleLoadout(target, roleLoadout, jobProto);
+            _spawningSystem.EquipRoleLoadout(target, roleLoadout, jobProto, preservedSlots, routePocketLoadoutsToBackpack,
+                onItemSpawned);
         }
 
         // Goobstation edit start
@@ -147,5 +187,30 @@ public sealed class OutfitSystem : EntitySystem
         // Goobstation edit end
 
         return true;
+    }
+
+    private bool TryPlaceInPocketOrHand(EntityUid target, EntityUid item)
+    {
+        foreach (var slot in new[] { "pocket1", "pocket2" })
+        {
+            if (_invSystem.TryEquip(target, item, slot, silent: true))
+                return true;
+        }
+
+        if (TryComp<HandsComponent>(target, out var hands)
+            && _handSystem.TryGetEmptyHand((target, hands), out var emptyHand))
+            return _handSystem.TryPickup(target, item, emptyHand, checkActionBlocker: false, handsComp: hands);
+
+        return false;
+    }
+
+    private bool TryInsertIntoBackpack(EntityUid target, EntityUid item)
+    {
+        if (!_invSystem.TryGetSlotEntity(target, "back", out var backpack)
+            || backpack is not { } backpackUid
+            || !TryComp<StorageComponent>(backpackUid, out var storage))
+            return false;
+
+        return _storageSystem.Insert(backpackUid, item, out _, storageComp: storage, playSound: false);
     }
 }

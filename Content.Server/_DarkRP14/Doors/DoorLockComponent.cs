@@ -9,4 +9,5 @@ public sealed partial class DoorLockComponent : Component
 {
     public ICommonSession? OwnerSession;
     public bool Locked;
+    public TimeSpan? ForcedOpenUntil;
 }

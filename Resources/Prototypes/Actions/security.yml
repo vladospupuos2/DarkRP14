@@ -1,3 +1,18 @@
+# DarkRP14
+- type: entity
+  parent: BaseAction
+  id: ActionDarkRP14SpawnHandcuffs
+  name: Выдать наручники
+  description: Создать наручники, привязанные к вашей текущей профессии.
+  components:
+  - type: Action
+    useDelay: 30
+    icon:
+      sprite: Objects/Misc/handcuffs.rsi
+      state: handcuff
+  - type: InstantAction
+    event: !type:DarkRP14SpawnHandcuffsActionEvent
+
 # gloves
 - type: entity
   parent: BaseAction

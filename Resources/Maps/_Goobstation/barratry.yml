@@ -74969,23 +74969,6 @@ entities:
     - type: Transform
       pos: 15.5,52.5
       parent: 2
-- proto: HeadSkeleton
-  entities:
-  - uid: 10125
-    components:
-    - type: MetaData
-      name: captain's skull
-    - type: Transform
-      pos: -14.534092,66.507454
-      parent: 2
-    - type: MovementSpeedModifier
-      baseSprintSpeed: 2.5
-    - type: GhostTakeoverAvailable
-    - type: MindContainer
-    - type: InputMover
-    - type: MobMover
-    - type: MovementAlwaysTouching
-    - type: CanEscapeInventory
 - proto: HighSecArmoryLocked
   entities:
   - uid: 10126

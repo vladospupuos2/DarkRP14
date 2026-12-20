@@ -1,0 +1,20 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+- type: entity
+  parent: BaseGameRule
+  id: DarkRP14PeriodicIncomeRule
+  components:
+  - type: GameRule
+  - type: DarkRP14PeriodicIncomeRule
+    interval: 600
+    amount: 1000
+
+- type: gamePreset
+  id: DarkRP14Empty
+  alias:
+  - darkrp14empty
+  name: darkrp14-empty-title
+  description: darkrp14-empty-description
+  showInVote: false
+  rules:
+  - DarkRP14PeriodicIncomeRule

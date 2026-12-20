@@ -1,0 +1,21 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+- type: job
+  id: Mayor
+  name: job-name-mayor
+  description: job-description-mayor
+  playTimeTracker: JobMayor
+  requirements: []
+  startingGear: MayorGear
+  icon: "JobIconCaptain"
+  supervisors: job-supervisors-centcom
+  canBeAntag: false
+  access:
+  - Command
+  - Maintenance
+
+- type: startingGear
+  id: MayorGear
+  equipment: {}
+  inhand:
+  - DarkRP14_MultifunctionStunbaton

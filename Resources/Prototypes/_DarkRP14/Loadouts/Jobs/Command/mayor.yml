@@ -1,0 +1,35 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+- type: roleLoadout
+  id: JobMayor
+  groups:
+  - MayorJumpsuit
+  - MayorShoes
+
+
+- type: loadout
+  id: MayorJumpsuit
+  equipment:
+    jumpsuit: ClothingUniformJumpsuitCentcomAgent
+
+- type: loadout
+  id: MayorShoes
+  equipment:
+    shoes: ClothingShoesBootsLaceup
+
+- type: loadoutGroup
+  id: MayorJumpsuit
+  name: loadout-group-mayor-jumpsuit
+  minLimit: 1
+  maxLimit: 1
+  loadouts:
+  - MayorJumpsuit
+
+- type: loadoutGroup
+  id: MayorShoes
+  name: loadout-group-mayor-shoes
+  minLimit: 1
+  maxLimit: 1
+  loadouts:
+  - MayorShoes
+

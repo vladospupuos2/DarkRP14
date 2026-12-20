@@ -12,10 +12,14 @@ using Content.Shared.Mind;
 using Content.Shared.Mind.Components;
 using Content.Shared.PDA;
 using Content.Shared.Roles;
+using Content.Shared.Storage;
+using Content.Shared.Storage.Components;
+using Content.Shared.Hands.Components;
 using Content.Shared.UserInterface;
 using Robust.Server.GameObjects;
 using Robust.Server.Player;
 using Robust.Shared.Player;
+using Robust.Shared.Network;
 using Robust.Shared.Prototypes;
 
 namespace Content.Server._DarkRP14.F4;
@@ -31,6 +35,15 @@ public sealed class F4System : EntitySystem
     [Dependency] private readonly SharedIdCardSystem _idCards = default!;
     [Dependency] private readonly SharedHandsSystem _hands = default!;
     [Dependency] private readonly IPlayerManager _players = default!;
+    [Dependency] private readonly DarkRP14CriminalRecordsSystem _criminalRecords = default!;
+    private static readonly HashSet<string> PreservedJobSlots = new(StringComparer.Ordinal)
+    {
+        "id",
+        "pocket1",
+        "pocket2",
+        "suitstorage",
+        "back",
+    };
     private ISawmill _sawmill = default!;
 
     public override void Initialize()
@@ -69,8 +82,23 @@ public sealed class F4System : EntitySystem
             || job.StartingGear is not { } gear)
             return;
 
-        if (!_outfits.SetOutfit(uid, gear, doSpecial: true)
-            || !TryGetInventoryIdCard(uid, out var idCard))
+        if (!_players.TryGetSessionByEntity(uid, out var session))
+            return;
+
+        var preservedItems = CapturePreservedItems(uid, session);
+        DeleteJobChangeItems(session);
+        var itemsBeforeOutfit = CollectInventoryItems(uid);
+        if (!_outfits.SetOutfit(uid, gear, doSpecial: true, preservedSlots: PreservedJobSlots,
+                routePocketLoadoutsToBackpack: true, onItemSpawned: item => MarkForJobChangeRemoval(item, session.UserId)))
+            return;
+
+        RestorePreservedItems(uid, preservedItems);
+        MarkNewJobItems(uid, session.UserId, itemsBeforeOutfit);
+        if (job.ID == "SecurityOfficer")
+            EnsureComp<DarkRP14SecurityComponent>(uid);
+        else
+            RemComp<DarkRP14SecurityComponent>(uid);
+        if (!TryGetInventoryIdCard(uid, out var idCard))
             return;
 
         idCard.Comp.JobPrototype = job.ID;
@@ -80,8 +108,8 @@ public sealed class F4System : EntitySystem
         _idCards.TryChangeJobDepartment(idCard, job);
         Dirty(idCard, idCard.Comp);
         UpdateShopLists(uid, job);
-        if (_players.TryGetSessionByEntity(uid, out var session))
-            RemoveUnavailablePurchases(uid, session, component);
+        _criminalRecords.SyncForJob(uid, job.ID);
+        RemoveUnavailablePurchases(uid, session, component);
 
         if (_minds.TryGetMind(uid, out var mindId, out _))
             _roles.MindAddJobRole(mindId, silent: true, jobPrototype: job.ID);
@@ -114,9 +142,112 @@ public sealed class F4System : EntitySystem
         purchased.OwnerSession = session;
         purchased.ProductId = args.EntityId;
         purchased.Weapon = args.Weapon;
+        MarkForJobChangeRemoval(spawned, session.UserId);
 
         if (args.Weapon)
             _hands.TryPickupAnyHand(uid, spawned);
+    }
+
+    private Dictionary<string, EntityUid> CapturePreservedItems(EntityUid uid, ICommonSession session)
+    {
+        var preserved = new Dictionary<string, EntityUid>(StringComparer.Ordinal);
+        foreach (var slot in PreservedJobSlots)
+        {
+            if (!_inventory.TryGetSlotEntity(uid, slot, out var item) || item is not { } itemUid)
+                continue;
+
+            if (TryComp<DarkRP14JobChangeItemComponent>(itemUid, out var marker) && marker.OwnerUserId == session.UserId)
+                continue;
+
+            preserved[slot] = itemUid;
+        }
+
+        return preserved;
+    }
+
+    private void RestorePreservedItems(EntityUid uid, IReadOnlyDictionary<string, EntityUid> items)
+    {
+        foreach (var (slot, item) in items)
+        {
+            if (!Exists(item) || TerminatingOrDeleted(item))
+                continue;
+
+            if (_inventory.TryGetSlotEntity(uid, slot, out var current) && current is { } currentUid)
+            {
+                if (currentUid == item)
+                    continue;
+
+                if (!_inventory.TryUnequip(uid, slot, out _, silent: true, force: true))
+                    continue;
+
+                QueueDel(currentUid);
+            }
+
+            _inventory.TryEquip(uid, item, slot, silent: true, force: true);
+        }
+    }
+
+    private HashSet<EntityUid> CollectInventoryItems(EntityUid uid)
+    {
+        var found = new HashSet<EntityUid>();
+        var pending = new Stack<EntityUid>();
+        var slots = _inventory.GetSlotEnumerator(uid);
+        while (slots.NextItem(out var item))
+        {
+            pending.Push(item);
+        }
+
+        if (TryComp<HandsComponent>(uid, out var hands))
+        {
+            foreach (var hand in _hands.EnumerateHands((uid, hands)))
+            {
+                if (_hands.TryGetHeldItem((uid, hands), hand, out var held))
+                    pending.Push(held.Value);
+            }
+        }
+
+        while (pending.TryPop(out var item))
+        {
+            if (!found.Add(item) || !TryComp<StorageComponent>(item, out var storage))
+                continue;
+
+            foreach (var contained in storage.Container.ContainedEntities)
+            {
+                pending.Push(contained);
+            }
+        }
+
+        return found;
+    }
+
+    private void MarkNewJobItems(EntityUid uid, NetUserId ownerUserId, HashSet<EntityUid> itemsBeforeOutfit)
+    {
+        foreach (var item in CollectInventoryItems(uid))
+        {
+            if (itemsBeforeOutfit.Contains(item))
+                continue;
+
+            MarkForJobChangeRemoval(item, ownerUserId);
+        }
+    }
+
+    private void MarkForJobChangeRemoval(EntityUid item, NetUserId ownerUserId)
+    {
+        var marker = EnsureComp<DarkRP14JobChangeItemComponent>(item);
+        marker.OwnerUserId = ownerUserId;
+    }
+
+    private void DeleteJobChangeItems(ICommonSession session)
+    {
+        var query = EntityQueryEnumerator<DarkRP14JobChangeItemComponent>();
+        while (query.MoveNext(out var uid, out var marker))
+        {
+            if (marker.OwnerUserId != session.UserId)
+                continue;
+
+            _sawmill.Info("Deleting job-change item {Item} for session {Session}.", ToPrettyString(uid), session.Name);
+            QueueDel(uid);
+        }
     }
 
     private void UpdateUi(EntityUid uid)

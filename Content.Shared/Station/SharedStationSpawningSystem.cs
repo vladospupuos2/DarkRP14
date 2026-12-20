@@ -7,7 +7,9 @@ using Content.Shared.Inventory;
 using Content.Shared.Preferences.Loadouts;
 using Content.Shared.Roles;
 using Content.Shared.Storage;
+using Content.Shared.Storage.Components;
 using Content.Shared.Storage.EntitySystems;
+using Content.Shared.Popups;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Random;
 using Content.Shared._EinsteinEngines.Silicon.IPC; // DeltaV
@@ -23,6 +25,7 @@ public abstract class SharedStationSpawningSystem : EntitySystem
     [Dependency] private readonly SharedHandsSystem _handsSystem = default!;
     [Dependency] private readonly MetaDataSystem _metadata = default!;
     [Dependency] private readonly SharedStorageSystem _storage = default!;
+    [Dependency] private readonly SharedPopupSystem _popup = default!;
     [Dependency] private readonly SharedTransformSystem _xformSystem = default!;
     [Dependency] private readonly InternalEncryptionKeySpawner _internalEncryption = default!; // DeltaV
     [Dependency] private readonly EntityWhitelistSystem _whitelist = default!; // Goobstation
@@ -43,7 +46,9 @@ public abstract class SharedStationSpawningSystem : EntitySystem
     /// <summary>
     ///     Equips the data from a `RoleLoadout` onto an entity.
     /// </summary>
-    public void EquipRoleLoadout(EntityUid entity, RoleLoadout loadout, RoleLoadoutPrototype roleProto)
+    public void EquipRoleLoadout(EntityUid entity, RoleLoadout loadout, RoleLoadoutPrototype roleProto,
+        IReadOnlySet<string>? preservedSlots = null, bool routePocketsToBackpack = false,
+        Action<EntityUid>? onItemSpawned = null)
     {
         // Order loadout selections by the order they appear on the prototype.
         foreach (var group in loadout.SelectedLoadouts.OrderBy(x => roleProto.Groups.FindIndex(e => e == x.Key)))
@@ -56,7 +61,8 @@ public abstract class SharedStationSpawningSystem : EntitySystem
                     continue;
                 }
 
-                EquipStartingGear(entity, loadoutProto, raiseEvent: false);
+                EquipStartingGear(entity, loadoutProto, raiseEvent: false, preservedSlots: preservedSlots,
+                    routePocketsToBackpack: routePocketsToBackpack, onItemSpawned: onItemSpawned);
             }
         }
 
@@ -86,25 +92,31 @@ public abstract class SharedStationSpawningSystem : EntitySystem
         }
     }
 
-    public void EquipStartingGear(EntityUid entity, LoadoutPrototype loadout, bool raiseEvent = true)
+    public void EquipStartingGear(EntityUid entity, LoadoutPrototype loadout, bool raiseEvent = true,
+        IReadOnlySet<string>? preservedSlots = null, bool routePocketsToBackpack = false,
+        Action<EntityUid>? onItemSpawned = null)
     {
-        EquipStartingGear(entity, loadout.StartingGear, raiseEvent);
-        EquipStartingGear(entity, (IEquipmentLoadout) loadout, raiseEvent);
+        EquipStartingGear(entity, loadout.StartingGear, raiseEvent, preservedSlots, routePocketsToBackpack, onItemSpawned);
+        EquipStartingGear(entity, (IEquipmentLoadout) loadout, raiseEvent, preservedSlots, routePocketsToBackpack, onItemSpawned);
     }
 
     /// <summary>
     /// <see cref="EquipStartingGear(Robust.Shared.GameObjects.EntityUid,System.Nullable{Robust.Shared.Prototypes.ProtoId{Content.Shared.Roles.StartingGearPrototype}},bool)"/>
     /// </summary>
-    public void EquipStartingGear(EntityUid entity, ProtoId<StartingGearPrototype>? startingGear, bool raiseEvent = true)
+    public void EquipStartingGear(EntityUid entity, ProtoId<StartingGearPrototype>? startingGear, bool raiseEvent = true,
+        IReadOnlySet<string>? preservedSlots = null, bool routePocketsToBackpack = false,
+        Action<EntityUid>? onItemSpawned = null)
     {
         PrototypeManager.Resolve(startingGear, out var gearProto);
-        EquipStartingGear(entity, gearProto, raiseEvent);
+        EquipStartingGear(entity, gearProto, raiseEvent, preservedSlots, routePocketsToBackpack, onItemSpawned);
     }
 
     /// <summary>
     /// <see cref="EquipStartingGear(Robust.Shared.GameObjects.EntityUid,System.Nullable{Robust.Shared.Prototypes.ProtoId{Content.Shared.Roles.StartingGearPrototype}},bool)"/>
     /// </summary>
-    public void EquipStartingGear(EntityUid entity, StartingGearPrototype? startingGear, bool raiseEvent = true)
+    public void EquipStartingGear(EntityUid entity, StartingGearPrototype? startingGear, bool raiseEvent = true,
+        IReadOnlySet<string>? preservedSlots = null, bool routePocketsToBackpack = false,
+        Action<EntityUid>? onItemSpawned = null)
     {
         // Begin DeltaV Additions: Fix nukie IPCs not having comms
         if (startingGear is not {} proto)
@@ -112,7 +124,7 @@ public abstract class SharedStationSpawningSystem : EntitySystem
 
         _internalEncryption.TryInsertEncryptionKey(entity, proto);
         // End DeltaV Additions
-        EquipStartingGear(entity, (IEquipmentLoadout?) startingGear, raiseEvent);
+        EquipStartingGear(entity, (IEquipmentLoadout?) startingGear, raiseEvent, preservedSlots, routePocketsToBackpack, onItemSpawned);
     }
 
     /// <summary>
@@ -121,7 +133,9 @@ public abstract class SharedStationSpawningSystem : EntitySystem
     /// <param name="entity">Entity to load out.</param>
     /// <param name="startingGear">Starting gear to use.</param>
     /// <param name="raiseEvent">Should we raise the event for equipped. Set to false if you will call this manually</param>
-    public void EquipStartingGear(EntityUid entity, IEquipmentLoadout? startingGear, bool raiseEvent = true)
+    public void EquipStartingGear(EntityUid entity, IEquipmentLoadout? startingGear, bool raiseEvent = true,
+        IReadOnlySet<string>? preservedSlots = null, bool routePocketsToBackpack = false,
+        Action<EntityUid>? onItemSpawned = null)
     {
         if (startingGear == null)
             return;
@@ -135,7 +149,22 @@ public abstract class SharedStationSpawningSystem : EntitySystem
                 var equipmentStr = startingGear.GetGear(slot.Name);
                 if (!string.IsNullOrEmpty(equipmentStr))
                 {
+                    if (routePocketsToBackpack && slot.Name is "pocket1" or "pocket2")
+                    {
+                        var pocketItem = Spawn(equipmentStr, xform.Coordinates);
+                        onItemSpawned?.Invoke(pocketItem);
+                        if (TryInsertIntoBackpack(entity, pocketItem) || TryPlaceInPocketOrHand(entity, pocketItem))
+                            continue;
+
+                        _popup.PopupEntity(Loc.GetString("darkrp14-f4-backpack-full"), entity, entity);
+                        continue;
+                    }
+
+                    if (preservedSlots?.Contains(slot.Name) == true)
+                        continue;
+
                     var equipmentEntity = Spawn(equipmentStr, xform.Coordinates);
+                    onItemSpawned?.Invoke(equipmentEntity);
                     if (slot.Whitelist != null && !_whitelist.IsWhitelistPass(slot.Whitelist, equipmentEntity)) // Goob Change - Plasmamen
                     {
                         QueueDel(equipmentEntity);
@@ -153,6 +182,7 @@ public abstract class SharedStationSpawningSystem : EntitySystem
             foreach (var prototype in inhand)
             {
                 var inhandEntity = Spawn(prototype, coords);
+                onItemSpawned?.Invoke(inhandEntity);
 
                 if (_handsSystem.TryGetEmptyHand((entity, handsComponent), out var emptyHand))
                 {
@@ -179,8 +209,12 @@ public abstract class SharedStationSpawningSystem : EntitySystem
                     foreach (var entProto in entProtos)
                     {
                         var spawnedEntity = Spawn(entProto, coords);
+                        onItemSpawned?.Invoke(spawnedEntity);
+                        if (_storage.Insert(slotEnt.Value, spawnedEntity, out _, storageComp: storage, playSound: false)
+                            || TryPlaceInPocketOrHand(entity, spawnedEntity))
+                            continue;
 
-                        _storage.Insert(slotEnt.Value, spawnedEntity, out _, storageComp: storage, playSound: false);
+                        _popup.PopupEntity(Loc.GetString("darkrp14-f4-backpack-full"), entity, entity);
                     }
                 }
             }
@@ -191,6 +225,31 @@ public abstract class SharedStationSpawningSystem : EntitySystem
             var ev = new StartingGearEquippedEvent(entity);
             RaiseLocalEvent(entity, ref ev);
         }
+    }
+
+    private bool TryPlaceInPocketOrHand(EntityUid entity, EntityUid item)
+    {
+        foreach (var slot in new[] { "pocket1", "pocket2" })
+        {
+            if (InventorySystem.TryEquip(entity, item, slot, silent: true))
+                return true;
+        }
+
+        if (_handsQuery.TryComp(entity, out var hands)
+            && _handsSystem.TryGetEmptyHand((entity, hands), out var emptyHand))
+            return _handsSystem.TryPickup(entity, item, emptyHand, checkActionBlocker: false, handsComp: hands);
+
+        return false;
+    }
+
+    private bool TryInsertIntoBackpack(EntityUid entity, EntityUid item)
+    {
+        if (!InventorySystem.TryGetSlotEntity(entity, "back", out var backpack)
+            || backpack == null
+            || !_storageQuery.TryComp(backpack.Value, out var storage))
+            return false;
+
+        return _storage.Insert(backpack.Value, item, out _, storageComp: storage, playSound: false);
     }
 
     /// <summary>

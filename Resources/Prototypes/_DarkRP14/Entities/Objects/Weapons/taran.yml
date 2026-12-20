@@ -1,0 +1,15 @@
+- type: entity
+  id: DarkRP14DoorRam
+  name: таран
+  description: Тяжёлый таран для взлома дверных замков.
+  parent: BaseItem
+  components:
+  - type: Item
+    size: Ginormous
+  - type: Sprite
+    sprite: _DarkRP14/Objects/Stuff/taran.rsi
+    state: icon
+  - type: DarkRP14DoorRam
+    hitSound:
+      path: /Audio/Effects/metal_crunch.ogg
+    unlockDuration: 15

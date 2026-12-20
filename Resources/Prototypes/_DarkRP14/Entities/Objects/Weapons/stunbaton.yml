@@ -1,0 +1,55 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+- type: entity
+  parent: [BaseItem, BaseSecurityContraband]
+  id: DarkRP14_MultifunctionStunbaton
+  name: multifunction stun baton
+  description: A configurable baton with stun, arrest, and release modes.
+  components:
+  - type: Sprite
+    sprite: Objects/Weapons/Melee/stunbaton.rsi
+    layers:
+    - state: stunbaton_on
+      map: [ "enum.ToggleableVisuals.Layer" ]
+  - type: Item
+    size: Normal
+  - type: Clothing
+    sprite: Objects/Weapons/Melee/stunbaton.rsi
+    quickEquip: false
+    slots:
+    - Belt
+  - type: MeleeWeapon
+    wideAnimationRotation: -135
+    damage:
+      types:
+        Blunt: 0
+    bluntStaminaDamageFactor: 1
+    angle: 0
+    animation: WeaponArcThrust
+  - type: DisarmMalus
+    malus: 0.225
+  - type: Appearance
+  - type: StaticPrice
+    price: 80
+  - type: DarkRP14Stunbaton
+  - type: GenericVisualizer
+    visuals:
+      enum.DarkRP14StunbatonVisuals.Mode:
+        enum.ToggleableVisuals.Layer:
+          Stun: { state: stunbaton_on, color: "#2389ff" }
+          Arrest: { state: stunbaton_on, color: "#ff3030" }
+          Release: { state: stunbaton_on, color: "#008000" }
+
+- type: entity
+  parent: BaseAction
+  id: ActionDarkRP14StunbatonMode
+  name: Switch baton mode
+  description: Switch between stun, arrest, and release modes.
+  components:
+  - type: Action
+    itemIconStyle: BigAction
+    icon:
+      sprite: Objects/Weapons/Melee/stunbaton.rsi
+      state: stunbaton_on
+  - type: InstantAction
+    event: !type:DarkRP14StunbatonModeActionEvent

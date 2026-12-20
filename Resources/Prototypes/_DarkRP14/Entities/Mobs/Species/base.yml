@@ -273,6 +273,7 @@
     shopLists:
     - DefaultWeaponShopList
     - DefaultEntityShopList
+  - type: DarkRP14Arrestable
   - type: ActionGrant
     actions:
     - ActionOpenF4Menu

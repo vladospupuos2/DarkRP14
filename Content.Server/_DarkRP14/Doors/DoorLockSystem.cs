@@ -6,8 +6,11 @@ using Content.Shared.Doors;
 using Content.Shared.Interaction;
 using Content.Shared.Popups;
 using Content.Shared.Verbs;
+using Robust.Server.Audio;
 using Robust.Server.Player;
+using Robust.Shared.Audio.Systems;
 using Robust.Shared.Player;
+using Robust.Shared.Timing;
 using Robust.Shared.Utility;
 
 namespace Content.Server._DarkRP14.Doors;
@@ -17,12 +20,15 @@ public sealed class DoorLockSystem : EntitySystem
     [Dependency] private readonly DoorSystem _doors = default!;
     [Dependency] private readonly IPlayerManager _players = default!;
     [Dependency] private readonly SharedPopupSystem _popup = default!;
+    [Dependency] private readonly IGameTiming _timing = default!;
+    [Dependency] private readonly SharedAudioSystem _audio = default!;
 
     public override void Initialize()
     {
         base.Initialize();
         SubscribeLocalEvent<DoorLockComponent, GetVerbsEvent<Verb>>(OnGetVerbs);
         SubscribeLocalEvent<DoorLockComponent, BeforeDoorOpenedEvent>(OnBeforeDoorOpened);
+        SubscribeLocalEvent<DoorLockComponent, BeforeDoorClosedEvent>(OnBeforeDoorClosed);
         SubscribeLocalEvent<DoorLockComponent, InteractUsingEvent>(OnInteractUsing);
     }
 
@@ -59,6 +65,7 @@ public sealed class DoorLockSystem : EntitySystem
             return;
 
         component.OwnerSession = session;
+        component.ForcedOpenUntil = null;
         component.Locked = false;
         Log.Info($"{session.Name} claimed door {ToPrettyString(uid)}.");
     }
@@ -69,6 +76,7 @@ public sealed class DoorLockSystem : EntitySystem
             return;
 
         component.OwnerSession = null;
+        component.ForcedOpenUntil = null;
         component.Locked = false;
         Log.Info($"{session.Name} released door {ToPrettyString(uid)}.");
     }
@@ -79,8 +87,39 @@ public sealed class DoorLockSystem : EntitySystem
             args.Cancel();
     }
 
+    private void OnBeforeDoorClosed(EntityUid uid, DoorLockComponent component, BeforeDoorClosedEvent args)
+    {
+        if (component.ForcedOpenUntil is { } forcedUntil && _timing.CurTime < forcedUntil)
+            args.Cancel();
+    }
+
+    public override void Update(float frameTime)
+    {
+        base.Update(frameTime);
+
+        var query = EntityQueryEnumerator<DoorLockComponent>();
+        while (query.MoveNext(out var uid, out var component))
+        {
+            if (component.ForcedOpenUntil is not { } forcedUntil || _timing.CurTime < forcedUntil)
+                continue;
+
+            component.ForcedOpenUntil = null;
+        }
+    }
+
     private void OnInteractUsing(EntityUid uid, DoorLockComponent component, InteractUsingEvent args)
     {
+        if (TryComp<DarkRP14DoorRamComponent>(args.Used, out var ram)
+            && TryComp<DoorComponent>(uid, out var rammedDoor))
+        {
+            component.Locked = false;
+            component.ForcedOpenUntil = _timing.CurTime + ram.UnlockDuration;
+            _doors.TryOpen(uid, rammedDoor, args.User);
+            _audio.PlayPvs(ram.HitSound, uid);
+            args.Handled = true;
+            return;
+        }
+
         if (!HasComp<DoorKeyComponent>(args.Used)
             || component.OwnerSession == null
             || !_players.TryGetSessionByEntity(args.User, out var session)
@@ -89,6 +128,9 @@ public sealed class DoorLockSystem : EntitySystem
             return;
 
         args.Handled = true;
+        if (component.ForcedOpenUntil is { } forcedUntil && _timing.CurTime < forcedUntil)
+            return;
+
         if (!component.Locked)
         {
             component.Locked = true;

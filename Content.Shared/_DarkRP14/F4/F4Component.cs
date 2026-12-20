@@ -14,4 +14,5 @@ public sealed partial class F4Component : Component
 
     [DataField]
     public ProtoId<JobPrototype>? SelectedJob;
+
 }

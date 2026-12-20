@@ -1,0 +1,43 @@
+- type: entity
+  id: DarkRP14_MarkerArest
+  parent: BaseStructure
+  name: Marker Arest
+  components:
+  - type: Physics
+    bodyType: Static
+  - type: Marker
+  - type: Sprite
+    drawdepth: Overdoors
+    sprite: Markers/cross.rsi
+    state: pink
+  - type: Fixtures
+    fixtures:
+      fix1:
+        shape:
+          !type:PhysShapeCircle
+          radius: 1.0
+        hard: false
+        layer:
+        - LowImpassable
+
+- type: entity
+  id: DarkRP14_MarkerSpawn
+  parent: BaseStructure
+  name: Marker Spawn
+  components:
+  - type: Physics
+    bodyType: Static
+  - type: Marker
+  - type: Sprite
+    drawdepth: Overdoors
+    sprite: Markers/cross.rsi
+    state: green
+  - type: Fixtures
+    fixtures:
+      fix1:
+        shape:
+          !type:PhysShapeCircle
+          radius: 1.0
+        hard: false
+        layer:
+        - LowImpassable

@@ -19,13 +19,16 @@ using Content.Shared.Inventory;
 using Content.Shared.Inventory.VirtualItem;
 using Content.Shared.Popups;
 using Content.Shared.Strip.Components;
+using Content.Shared.Tag; // DarkRP14
 using Content.Shared.Verbs;
+using Robust.Shared.Prototypes; // DarkRP14
 using Robust.Shared.Utility;
 
 namespace Content.Shared.Strip;
 
 public abstract class SharedStrippableSystem : EntitySystem
 {
+    private static readonly ProtoId<TagPrototype> AllowDropTag = "Allow4drop"; // DarkRP14
     [Dependency] private readonly SharedInteractionSystem _interactionSystem = default!;
 
     [Dependency] private readonly SharedUserInterfaceSystem _ui = default!;
@@ -33,6 +36,7 @@ public abstract class SharedStrippableSystem : EntitySystem
     [Dependency] private readonly InventorySystem _inventorySystem = default!;
 
     [Dependency] private readonly SharedCuffableSystem _cuffableSystem = default!;
+    [Dependency] private readonly TagSystem _tagSystem = default!; // DarkRP14
     [Dependency] private readonly SharedDoAfterSystem _doAfterSystem = default!;
     [Dependency] private readonly SharedHandsSystem _handsSystem = default!;
     [Dependency] private readonly SharedPopupSystem _popupSystem = default!;
@@ -206,7 +210,9 @@ public abstract class SharedStrippableSystem : EntitySystem
             return;
         }
 
-        var (time, stealth) = GetStripTimeModifiers(user, target, held, slotDef.StripTime);
+        var (time, stealth, cancelled) = GetStripTimeModifiers(user, target, held, slotDef.StripTime); // DarkRP14
+        if (cancelled) // DarkRP14
+            return;
 
         if (!stealth)
         {
@@ -274,6 +280,9 @@ public abstract class SharedStrippableSystem : EntitySystem
         if (slotItem != item)
             return false;
 
+        if (!CanStripItem(item)) // DarkRP14: only items tagged Allow4drop can be stripped.
+            return false;
+
         if (!_inventorySystem.CanUnequip(user, target, slot, out var reason))
         {
             _popupSystem.PopupCursor(Loc.GetString(reason));
@@ -281,6 +290,11 @@ public abstract class SharedStrippableSystem : EntitySystem
         }
 
         return true;
+    }
+
+    private bool CanStripItem(EntityUid item) // DarkRP14
+    {
+        return _tagSystem.HasTag(item, AllowDropTag);
     }
 
     /// <summary>
@@ -292,7 +306,7 @@ public abstract class SharedStrippableSystem : EntitySystem
         EntityUid item,
         string slot)
     {
-        if (!CanStripRemoveInventory(user, target, item, slot))
+        if (!CanStripRemoveInventory(user, target, item, slot)) // DarkRP14
             return;
 
         if (!_inventorySystem.TryGetSlot(target, slot, out var slotDef))
@@ -301,7 +315,9 @@ public abstract class SharedStrippableSystem : EntitySystem
             return;
         }
 
-        var (time, stealth) = GetStripTimeModifiers(user, target, item, slotDef.StripTime);
+        var (time, stealth, cancelled) = GetStripTimeModifiers(user, target, item, slotDef.StripTime); // DarkRP14
+        if (cancelled) // DarkRP14
+            return;
 
         if (!stealth)
         {
@@ -414,7 +430,7 @@ public abstract class SharedStrippableSystem : EntitySystem
         if (!CanStripInsertHand(user, target, held, handName))
             return;
 
-        var (time, stealth) = GetStripTimeModifiers(user, target, null, targetStrippable.HandStripDelay);
+        var (time, stealth, _) = GetStripTimeModifiers(user, target, null, targetStrippable.HandStripDelay); // DarkRP14
 
         if (!stealth)
         {
@@ -499,6 +515,9 @@ public abstract class SharedStrippableSystem : EntitySystem
         if (heldEntity != item)
             return false;
 
+        if (!CanStripItem(item)) // DarkRP14: only items tagged Allow4drop can be stripped.
+            return false;
+
         if (!_handsSystem.CanDropHeld(target, handName, false))
         {
             _popupSystem.PopupCursor(Loc.GetString("strippable-component-cannot-drop-message", ("owner", Identity.Entity(target, EntityManager))));
@@ -523,10 +542,10 @@ public abstract class SharedStrippableSystem : EntitySystem
             !Resolve(target, ref targetStrippable))
             return;
 
-        if (!CanStripRemoveHand(user, target, item, handName))
+        if (!CanStripRemoveHand(user, target, item, handName)) // DarkRP14
             return;
 
-        var (time, stealth) = GetStripTimeModifiers(user, target, null, targetStrippable.HandStripDelay);
+        var (time, stealth, _) = GetStripTimeModifiers(user, target, null, targetStrippable.HandStripDelay); // DarkRP14
 
         if (!stealth)
         {
@@ -650,16 +669,21 @@ public abstract class SharedStrippableSystem : EntitySystem
     /// <summary>
     /// Modify the strip time via events. Raised directed at the item being stripped, the player stripping someone and the player being stripped.
     /// </summary>
-    public (TimeSpan Time, bool Stealth) GetStripTimeModifiers(EntityUid user, EntityUid targetPlayer, EntityUid? targetItem, TimeSpan initialTime)
+    // DarkRP14: propagate item strip cancellation to all callers before they start a DoAfter.
+    public (TimeSpan Time, bool Stealth, bool Cancelled) GetStripTimeModifiers(EntityUid user, EntityUid targetPlayer, EntityUid? targetItem, TimeSpan initialTime)
     {
         var itemEv = new BeforeItemStrippedEvent(initialTime, false);
         if (targetItem != null)
             RaiseLocalEvent(targetItem.Value, ref itemEv);
+
+        if (itemEv.Cancelled) // DarkRP14
+            return (TimeSpan.Zero, itemEv.Stealth, true); // DarkRP14
+
         var userEv = new BeforeStripEvent(itemEv.Time, itemEv.Stealth);
         RaiseLocalEvent(user, ref userEv);
         var targetEv = new BeforeGettingStrippedEvent(userEv.Time, userEv.Stealth);
         RaiseLocalEvent(targetPlayer, ref targetEv);
-        return (targetEv.Time, targetEv.Stealth);
+        return (targetEv.Time, targetEv.Stealth, false); // DarkRP14
     }
 
     private void OnDragDrop(EntityUid uid, StrippableComponent component, ref DragDropDraggedEvent args)
