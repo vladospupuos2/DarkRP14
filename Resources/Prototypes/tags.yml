@@ -448,6 +448,9 @@
 - type: Tag
   id: CubanCarp # CargoBounty: BountyCubanCarp
 
+- type: Tag
+  id: Pot # DarkRP14 for pots
+
 ## D ##
 
 - type: Tag # Exists on diagonal walls and windows

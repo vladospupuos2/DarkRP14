@@ -1,1 +1,22 @@
-{"version":1,"size":{"x":32,"y":32},"copyright":"https://cdn.discordapp.com/attachments/277256016045932544/710024287435751429/unknown.png","states":[{"name":"icon","directions":1,"delays":[[0.1,0.1,0.1,0.1]]}]}
+{
+    "version": 1,
+    "license": "CC-BY-SA-3.0",
+    "copyright": "By LogDog",
+    "size": {
+        "x": 32,
+        "y": 32
+    },
+    "states": [
+        {
+            "name": "icon"
+        },
+        {
+            "name": "inhand-left",
+            "directions": 4
+        },
+        {
+            "name": "inhand-right",
+            "directions": 4
+        }
+    ]
+}

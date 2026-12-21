@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "license": "CC-BY-SA-3.0",
+  "copyright": "By VPP",
+  "size": { "x": 32, "y": 32 },
+  "states": [
+    { "name": "pot" },
+    { "name": "pot-1" },
+    { "name": "pot-2" },
+    { "name": "pot-3" },
+    { "name": "pot-4" }
+  ]
+}

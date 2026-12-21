@@ -1,0 +1,95 @@
+- type: entity
+  id: BaseGasStove
+  abstract: true
+  parent: BaseStructure
+  components:
+  - type: Fixtures
+    fixtures:
+      fix1:
+        shape:
+          !type:PhysShapeCircle
+          radius: 0.4
+        mask:
+        - Impassable
+        layer:
+        - Opaque
+        - BulletImpassable
+  - type: Sprite
+    noRot: true
+    sprite: _DarkRP14/Objects/Decoration/decor.rsi
+    layers:
+    - state: stove
+    - state: fire
+      shader: unshaded
+      visible: false
+      map: [ "fire" ]
+    - state: pot
+      visible: false
+      map: [ "pot" ]
+  - type: PointLight
+    enabled: false
+    radius: 5
+    energy: 3
+    color: "#007ec7"
+  - type: Damageable
+    damageContainer: StructuralInorganic
+    damageModifierSet: Metallic
+  - type: Destructible
+    thresholds:
+    - trigger:
+        !type:DamageTrigger
+        damage: 50
+      behaviors:
+      - !type:PlaySoundBehavior
+        sound:
+          collection: MetalBreak
+      - !type:ExplodeBehavior
+      - !type:DoActsBehavior
+        acts: [ "Destruction" ]
+  - type: AmbientSound
+    enabled: false
+    volume: -5
+    range: 5
+    sound:
+      path: /Audio/Ambience/Objects/fireplace.ogg
+  - type: GasStove
+  - type: Appearance
+  - type: GenericVisualizer
+    visuals:
+      enum.ToggleableVisuals.Enabled:
+        fire:
+          True: { visible: true }
+          False: { visible: false }
+  - type: ItemSlots
+    slots:
+      potSlot:
+        name: pot
+        insertOnInteract: true
+        ejectOnInteract: true
+        whitelist:
+          tags:
+          - Pot
+  - type: ContainerContainer
+    containers:
+      potSlot: !type:ContainerSlot
+  - type: ItemMapper
+    containerWhitelist:
+    - potSlot
+    mapLayers:
+      pot:
+        whitelist:
+          tags:
+          - Pot
+  - type: InteractionOutline
+  - type: ExplosionEffect
+  - type: Explosive
+    explosionType: Transparent 
+    maxIntensity: 50
+    intensitySlope: 1
+    totalIntensity: 100
+
+- type: entity
+  parent: BaseGasStove
+  id: GasStove
+  name: gas stove
+  description: A compact gas stove with flame control.

@@ -9,6 +9,24 @@
     "states": [
         {
             "name": "radio"
+        },
+        {
+            "name": "stove",
+            "directions": 4
+        },
+        {
+            "name": "pot",
+            "directions": 4
+        },
+        {
+            "name": "fire",
+            "directions": 4,
+            "delays": [
+                [0.2, 0.2, 0.2, 0.2],
+                [0.2, 0.2, 0.2, 0.2],
+                [0.2, 0.2, 0.2, 0.2],
+                [0.2, 0.2, 0.2, 0.2]
+]
         }
     ]
 }

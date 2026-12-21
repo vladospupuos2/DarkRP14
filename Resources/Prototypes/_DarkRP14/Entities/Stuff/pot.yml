@@ -1,0 +1,63 @@
+- type: entity
+  parent: BaseItem
+  id: Pot
+  name: cooking pot
+  description: A sturdy pot for holding and heating solutions.
+  components:
+  - type: Sprite
+    sprite: _DarkRP14/Objects/Decoration/pot.rsi
+    layers:
+    - state: pot
+    - state: pot-1
+      map: [ "enum.SolutionContainerLayers.Fill" ]
+      visible: false
+  - type: Item
+    size: Normal
+    sprite: _DarkRP14/Objects/Decoration/pot.rsi
+  - type: SolutionContainerManager
+    solutions:
+      beaker:
+        maxVol: 50
+  - type: MixableSolution
+    solution: beaker
+  - type: FitsInDispenser
+    solution: beaker
+  - type: RefillableSolution
+    solution: beaker
+  - type: DrainableSolution
+    solution: beaker
+  - type: ExaminableSolution
+    solution: beaker
+    exactVolume: true
+  - type: DrawableSolution
+    solution: beaker
+  - type: InjectableSolution
+    solution: beaker
+  - type: SolutionTransfer
+    canChangeTransferAmount: true
+  - type: SolutionItemStatus
+    solution: beaker
+  - type: UserInterface
+    interfaces:
+      enum.TransferAmountUiKey.Key:
+        type: TransferAmountBoundUserInterface
+  - type: Edible
+    edible: Drink
+    solution: beaker
+    destroyOnEmpty: false
+    utensil: Spoon
+  - type: Appearance
+  - type: SolutionContainerVisuals
+    maxFillLevels: 4
+    fillBaseName: pot-
+    changeColor: true
+  - type: Spillable
+    solution: beaker
+  - type: Tag
+    tags:
+    - Pot
+  - type: PhysicalComposition
+    materialComposition:
+      Steel: 150
+  - type: StaticPrice
+    price: 20
