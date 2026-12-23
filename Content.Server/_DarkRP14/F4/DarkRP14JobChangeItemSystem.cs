@@ -2,9 +2,7 @@
 
 using Content.Shared.Interaction.Events;
 using Content.Shared.Inventory;
-using Content.Shared.Hands;
 using Content.Shared.Hands.Components;
-using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Popups;
 using Content.Shared.Storage;
 using Content.Shared.Storage.Components;
@@ -21,7 +19,6 @@ namespace Content.Server._DarkRP14.F4;
 public sealed class DarkRP14JobChangeItemSystem : EntitySystem
 {
     [Dependency] private readonly IPlayerManager _players = default!;
-    [Dependency] private readonly SharedHandsSystem _hands = default!;
     [Dependency] private readonly InventorySystem _inventory = default!;
     [Dependency] private readonly SharedStorageSystem _storage = default!;
     [Dependency] private readonly SharedPopupSystem _popup = default!;
@@ -36,27 +33,12 @@ public sealed class DarkRP14JobChangeItemSystem : EntitySystem
         SubscribeLocalEvent<DarkRP14JobChangeItemComponent, DroppedEvent>(OnDropped);
         SubscribeLocalEvent<DarkRP14JobChangeItemComponent, ThrowItemAttemptEvent>(OnThrowItemAttempt);
         SubscribeLocalEvent<DarkRP14JobChangeItemComponent, EntParentChangedMessage>(OnParentChanged);
-        SubscribeLocalEvent<HandsComponent, DropAttemptEvent>(OnOwnerDropAttempt);
     }
 
     private void OnBeforeItemStripped(EntityUid uid, DarkRP14JobChangeItemComponent component, ref BeforeItemStrippedEvent args)
     {
         if (!_tags.HasTag(uid, AllowDropTag))
             args.Cancelled = true;
-    }
-
-    private void OnOwnerDropAttempt(EntityUid owner, HandsComponent hands, ref DropAttemptEvent args)
-    {
-        if (hands.ActiveHandId == null
-            || !_hands.TryGetHeldItem((owner, hands), hands.ActiveHandId, out var held)
-            || !TryComp<DarkRP14JobChangeItemComponent>(held, out var component)
-            || _tags.HasTag(held.Value, AllowDropTag)
-            || !_players.TryGetSessionByEntity(owner, out var session)
-            || session.UserId != component.OwnerUserId)
-            return;
-
-        args.Cancel();
-        ReturnToOwner(held.Value, owner);
     }
 
     private void OnParentChanged(EntityUid uid, DarkRP14JobChangeItemComponent component, ref EntParentChangedMessage args)

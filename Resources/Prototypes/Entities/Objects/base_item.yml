@@ -5,6 +5,9 @@
   id: BaseItem
   abstract: true
   components:
+  - type: Tag
+    tags:
+    - Allow4drop # DarkRP14: ordinary items can be dropped unless job-bound.
   # Goobstation edit start
   - type: EmitSoundOnPickup
     sound:

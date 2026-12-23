@@ -20,7 +20,7 @@
   id: AirSensor # Used by AtmosAlarmableComponent for syncing devices.
 
 - type: Tag
-  id: Allow4drop # DarkRP14: permits job-bound items to be dropped or thrown.
+  id: Allow4drop # DarkRP14: permits an item to be dropped, thrown, or stripped.
 
 - type: Tag
   id: AllowBiomeLoading # Entities with this tag will load terrain, even if a ghost.

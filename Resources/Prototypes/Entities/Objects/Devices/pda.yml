@@ -89,6 +89,9 @@
       - NanoTaskCartridge
       - NewsReaderCartridge
       - NanoChatCartridge # DeltaV
+      - DarkRP14F4JobsCartridge
+      - DarkRP14F4EntitiesCartridge
+      - DarkRP14F4WeaponsCartridge
     cartridgeSlot:
       priority: -1
       name: device-pda-slot-component-slot-name-cartridge

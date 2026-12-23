@@ -3,7 +3,9 @@
 using System.Linq;
 using System.Numerics;
 using Content.Server.Clothing.Systems;
+using Content.Server.CartridgeLoader;
 using Content.Shared.Access.Components;
+using Content.Shared.CartridgeLoader;
 using Content.Shared.Access.Systems;
 using Content.Shared.Inventory;
 using Content.Shared.Hands.EntitySystems;
@@ -14,6 +16,7 @@ using Content.Shared.PDA;
 using Content.Shared.Roles;
 using Content.Shared.Storage;
 using Content.Shared.Storage.Components;
+using Content.Shared.Tag;
 using Content.Shared.Hands.Components;
 using Content.Shared.UserInterface;
 using Robust.Server.GameObjects;
@@ -35,7 +38,10 @@ public sealed class F4System : EntitySystem
     [Dependency] private readonly SharedIdCardSystem _idCards = default!;
     [Dependency] private readonly SharedHandsSystem _hands = default!;
     [Dependency] private readonly IPlayerManager _players = default!;
+    [Dependency] private readonly TagSystem _tags = default!;
+    [Dependency] private readonly CartridgeLoaderSystem _cartridges = default!;
     [Dependency] private readonly DarkRP14CriminalRecordsSystem _criminalRecords = default!;
+    private static readonly ProtoId<TagPrototype> AllowDropTag = "Allow4drop";
     private static readonly HashSet<string> PreservedJobSlots = new(StringComparer.Ordinal)
     {
         "id",
@@ -57,6 +63,8 @@ public sealed class F4System : EntitySystem
         });
         SubscribeLocalEvent<F4Component, F4SelectJobMessage>(OnSelectJob);
         SubscribeLocalEvent<F4Component, F4SpawnEntityMessage>(OnSpawnEntity);
+        SubscribeLocalEvent<F4PdaCartridgeComponent, CartridgeMessageEvent>(OnPdaCartridgeMessage);
+        SubscribeLocalEvent<F4PdaCartridgeComponent, CartridgeUiReadyEvent>(OnPdaCartridgeUiReady);
     }
 
     private void OnF4Startup(EntityUid uid, F4Component component, ComponentStartup args)
@@ -64,6 +72,43 @@ public sealed class F4System : EntitySystem
         _sawmill.Info("F4 component started on {Entity}; configured shops=[{Shops}].",
             ToPrettyString(uid), string.Join(", ", component.ShopLists));
         UpdateShopLists(uid, GetCardJob(uid));
+    }
+
+    private void OnPdaCartridgeUiReady(EntityUid cartridge, F4PdaCartridgeComponent component, ref CartridgeUiReadyEvent args)
+    {
+        if (!TryComp<PdaComponent>(args.Loader, out var pda)
+            || pda.PdaOwner is not { } owner
+            || !HasComp<F4Component>(owner))
+            return;
+
+        var state = BuildUiState(owner);
+        if (TryComp<CartridgeLoaderComponent>(args.Loader, out var loader))
+            _cartridges.UpdateCartridgeUiState(args.Loader, state, loader: loader);
+    }
+
+    private void OnPdaCartridgeMessage(EntityUid cartridge, F4PdaCartridgeComponent component, ref CartridgeMessageEvent args)
+    {
+        if (args is F4PdaRequestStateMessage)
+        {
+            if (TryComp<F4Component>(args.Actor, out _))
+            {
+                UpdateUi(args.Actor);
+            }
+            return;
+        }
+
+        if (!TryComp<F4Component>(args.Actor, out var f4))
+            return;
+
+        switch (args)
+        {
+            case F4PdaSelectJobMessage select when component.Kind == F4PdaCartridgeKind.Jobs:
+                OnSelectJob(args.Actor, f4, new F4SelectJobMessage(select.JobId) { Actor = args.Actor });
+                break;
+            case F4PdaSpawnItemMessage spawn when component.Kind is F4PdaCartridgeKind.Entities or F4PdaCartridgeKind.Weapons:
+                OnSpawnEntity(args.Actor, f4, new F4SpawnEntityMessage(spawn.ItemId, component.Kind == F4PdaCartridgeKind.Weapons) { Actor = args.Actor });
+                break;
+        }
     }
 
     private void OnBoundUIOpened(EntityUid uid, F4Component component, BoundUIOpenedEvent args)
@@ -235,6 +280,7 @@ public sealed class F4System : EntitySystem
     {
         var marker = EnsureComp<DarkRP14JobChangeItemComponent>(item);
         marker.OwnerUserId = ownerUserId;
+        _tags.RemoveTag(item, AllowDropTag);
     }
 
     private void DeleteJobChangeItems(ICommonSession session)
@@ -252,11 +298,29 @@ public sealed class F4System : EntitySystem
 
     private void UpdateUi(EntityUid uid)
     {
-        _sawmill.Info("F4 UpdateUi started for {Entity}; hasUi={HasUi}.",
-            ToPrettyString(uid), _ui.HasUi(uid, F4UiKey.Key));
-        if (!_ui.HasUi(uid, F4UiKey.Key))
+        var state = BuildUiState(uid);
+        if (_ui.HasUi(uid, F4UiKey.Key))
+            _ui.SetUiState(uid, F4UiKey.Key, state);
+
+        UpdatePdaCartridgeStates(uid, state);
+    }
+
+    private void UpdatePdaCartridgeStates(EntityUid owner, F4UiState state)
+    {
+        if (!_inventory.TryGetSlotEntity(owner, "id", out var pdaUid)
+            || pdaUid is not { } pda
+            || !TryComp<CartridgeLoaderComponent>(pda, out var loader))
             return;
 
+        foreach (var program in _cartridges.GetInstalled(pda))
+        {
+            if (HasComp<F4PdaCartridgeComponent>(program))
+                _cartridges.UpdateCartridgeUiState(pda, state, loader: loader);
+        }
+    }
+
+    public F4UiState BuildUiState(EntityUid uid)
+    {
         var currentJob = GetCardJob(uid);
         if (TryComp<F4Component>(uid, out var f4Component))
         {
@@ -294,7 +358,7 @@ public sealed class F4System : EntitySystem
         }
 
         if (!TryComp<F4Component>(uid, out var component))
-            return;
+            return new F4UiState(departments, [], [], [], currentJob?.ID ?? string.Empty);
 
         var entities = component.ShopLists
             .SelectMany(id => _prototypes.TryIndex(id, out F4ShopListPrototype? shop) ? shop.Entities : [])
@@ -332,7 +396,7 @@ public sealed class F4System : EntitySystem
 
         _sawmill.Info("F4 sending state for {Entity}: departments={Departments}, shops={Shops}, entities={Entities}, weapons={Weapons}, job={Job}.",
             ToPrettyString(uid), departments.Count, shops.Count, entities.Count, weapons.Count, currentJob?.ID ?? "<none>");
-        _ui.SetUiState(uid, F4UiKey.Key, new F4UiState(departments, shops, entities, weapons, currentJob?.ID ?? string.Empty));
+        return new F4UiState(departments, shops, entities, weapons, currentJob?.ID ?? string.Empty);
     }
 
     private void UpdateShopLists(EntityUid uid, JobPrototype? job)

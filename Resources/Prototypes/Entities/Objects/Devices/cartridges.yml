@@ -120,6 +120,60 @@
 
 - type: entity
   parent: BasePDACartridge
+  id: DarkRP14F4JobsCartridge
+  name: F4 — работы
+  description: Просмотр отделов и выбор профессии.
+  components:
+  - type: Sprite
+    state: cart-y
+  - type: UIFragment
+    ui: !type:F4PdaUi
+  - type: Cartridge
+    programName: darkrp14-f4-jobs-program-name
+    icon:
+      sprite: _Goobstation/Objects/Tools/executive_briefcase.rsi
+      state: icon
+  - type: F4PdaCartridge
+    kind: Jobs
+
+- type: entity
+  parent: BasePDACartridge
+  id: DarkRP14F4EntitiesCartridge
+  name: F4 — предметы
+  description: Каталог предметов, доступных по профессии.
+  components:
+  - type: Sprite
+    state: cart-y
+  - type: UIFragment
+    ui: !type:F4PdaUi
+  - type: Cartridge
+    programName: darkrp14-f4-entities-program-name
+    icon:
+      sprite: Objects/Specific/Service/vending_machine_restock.rsi
+      state: base
+  - type: F4PdaCartridge
+    kind: Entities
+
+- type: entity
+  parent: BasePDACartridge
+  id: DarkRP14F4WeaponsCartridge
+  name: F4 — оружие
+  description: Каталог оружия, доступного по профессии.
+  components:
+  - type: Sprite
+    state: cart-y
+  - type: UIFragment
+    ui: !type:F4PdaUi
+  - type: Cartridge
+    programName: darkrp14-f4-weapons-program-name
+    icon:
+      sprite: Objects/Weapons/Guns/Pistols/mk58.rsi
+      state: icon
+  - type: F4PdaCartridge
+    kind: Weapons
+
+- type: entity
+  parent: BasePDACartridge
   id: WantedListCartridge
   name: Wanted list cartridge
   description: A program to get a list of wanted persons.
